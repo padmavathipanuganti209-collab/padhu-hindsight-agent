@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Support Agent - Hindsight Memory</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 760px; margin: 30px auto; padding: 0 16px; background: #111; color: #f3f4f6; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    #chat { border: 1px solid #333; border-radius: 8px; padding: 14px; height: 380px; overflow-y: auto; background: #18181b; margin-bottom: 12px; }
+    .msg { margin: 8px 0; padding: 10px 12px; border-radius: 8px; white-space: pre-wrap; }
+    .user { background: #1d4ed8; }
+    .bot { background: #27272a; }
+    .row { display: flex; gap: 8px; }
+    input { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #444; background: #222; color: #fff; }
+    button { padding: 10px 16px; border-radius: 6px; border: none; background: #2563eb; color: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h2>Customer Support Agent</h2>
+    <label><input type="checkbox" id="memToggle" checked /> Memory ON</label>
+  </div>
+  <div id="chat"></div>
+  <div class="row">
+    <input id="input" type="text" placeholder="Type customer message..." />
+    <button id="sendBtn">Send</button>
+  </div>
+  <script>
+    const chat = document.getElementById("chat");
+    const input = document.getElementById("input");
+    const sendBtn = document.getElementById("sendBtn");
+    const memToggle = document.getElementById("memToggle");
+
+    function addMsg(text, cls) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function sendMsg() {
+      const text = input.value.trim();
+      if (!text) return;
+      addMsg("You: " + text, "user");
+      input.value = "";
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, useMemory: memToggle.checked })
+        });
+        const data = await res.json();
+        addMsg("Agent (" + (data.memoryUsed ? "Memory ON" : "Memory OFF") + "): " + (data.reply || data.error), "bot");
+      } catch (e) {
+        addMsg("Error: " + e.message, "bot");
+      }
+    }
+
+    sendBtn.addEventListener("click", sendMsg);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
+  </script>
+</body>
+</html>
